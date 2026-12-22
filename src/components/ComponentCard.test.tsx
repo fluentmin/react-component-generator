@@ -11,11 +11,12 @@ const component: GeneratedComponent = {
   createdAt: new Date('2026-01-02T03:04:05.000Z'),
 };
 
-const setup = (props: { streaming?: boolean; code?: string } = {}) => {
+const setup = (props: { streaming?: boolean; code?: string; onStop?: () => void } = {}) => {
   const ui = (p: typeof props) => (
     <ComponentCard
       component={{ ...component, code: p.code ?? component.code }}
       streaming={p.streaming}
+      onStop={p.onStop}
       onRemove={vi.fn()}
       onRegenerate={vi.fn()}
       isLoading={false}
@@ -67,5 +68,19 @@ describe('ComponentCard 스트리밍', () => {
     setup();
     expect(screen.getByRole('heading', { name: '미리보기' })).toBeInTheDocument();
     expect(tab('재생성')).toBeEnabled();
+  });
+
+  it('스트리밍 중에는 중지 버튼이 보이고 누르면 onStop을 호출한다', async () => {
+    const user = userEvent.setup();
+    const onStop = vi.fn();
+    setup({ streaming: true, code: 'const A', onStop });
+
+    await user.click(tab('중지'));
+    expect(onStop).toHaveBeenCalledTimes(1);
+  });
+
+  it('스트리밍이 아니면 중지 버튼이 없다', () => {
+    setup({ onStop: vi.fn() });
+    expect(screen.queryByRole('button', { name: '중지' })).not.toBeInTheDocument();
   });
 });

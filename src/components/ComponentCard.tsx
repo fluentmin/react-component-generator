@@ -11,11 +11,13 @@ interface ComponentCardProps {
   isLoading: boolean;
   /** 코드가 스트리밍으로 생성되는 중이면 코드 탭을 고정하고, 끝나면 미리보기로 전환한다. */
   streaming?: boolean;
+  /** 스트리밍 중 "중지" 버튼을 눌렀을 때 호출한다. */
+  onStop?: () => void;
 }
 
 type Tab = 'preview' | 'code';
 
-export function ComponentCard({ component, onRemove, onRegenerate, isLoading, streaming = false }: ComponentCardProps) {
+export function ComponentCard({ component, onRemove, onRegenerate, isLoading, streaming = false, onStop }: ComponentCardProps) {
   const [activeTab, setActiveTab] = useState<Tab>(streaming ? 'code' : 'preview');
   const [wasStreaming, setWasStreaming] = useState(streaming);
   if (wasStreaming !== streaming) {
@@ -45,6 +47,11 @@ export function ComponentCard({ component, onRemove, onRegenerate, isLoading, st
           >
             ↻
           </button>
+          {streaming && (
+            <button className="btn-stop" onClick={onStop}>
+              중지
+            </button>
+          )}
           <button
             className="btn-regenerate"
             onClick={() => onRegenerate(component.prompt)}

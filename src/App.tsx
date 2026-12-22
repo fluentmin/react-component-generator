@@ -45,7 +45,7 @@ function App() {
     anthropic: false,
     google: false,
   });
-  const { components, pending, isLoading, error, generate, removeComponent, clearAll } =
+  const { components, pending, isLoading, error, generate, stop, removeComponent, clearAll } =
     useComponentGenerator();
   // 생성 중인 카드는 완료 후 같은 id의 컴포넌트가 되므로, 같은 목록·같은 key로 그려 카드가 유지되게 한다.
   const visibleComponents = pending ? [pending, ...components] : components;
@@ -172,6 +172,9 @@ function App() {
             <div className="progress" aria-hidden="true">
               <div className="progress-fill" />
             </div>
+            <button className="btn-stop" onClick={stop}>
+              중지
+            </button>
           </div>
         )}
 
@@ -197,6 +200,7 @@ function App() {
               key={component.id}
               component={component}
               streaming={component.id === pending?.id}
+              onStop={stop}
               onRemove={removeComponent}
               onRegenerate={handleGenerate}
               isLoading={isLoading}

@@ -263,6 +263,7 @@
 .btn-refresh,
 .btn-regenerate,
 .btn-remove,
+.btn-stop,
 .btn-copy,
 .btn-generate {
   min-height: 34px;
@@ -282,6 +283,7 @@
 .btn-refresh:active,
 .btn-regenerate:active:not(:disabled),
 .btn-remove:active,
+.btn-stop:active,
 .btn-copy:active,
 .btn-generate:active:not(:disabled) {
   box-shadow: var(--bevel-in);
@@ -300,6 +302,7 @@
 }
 
 .btn-remove,
+.btn-stop,
 .btn-clear {
   color: var(--danger);
 }
@@ -515,6 +518,10 @@ textarea:focus-visible {
 
 .error-banner p {
   line-height: 1.5;
+}
+
+.loading-card .btn-stop {
+  margin-top: 12px;
 }
 
 .loading-card {
@@ -838,6 +845,7 @@ textarea:focus-visible {
   }
 
   .card-actions .btn-regenerate,
+  .card-actions .btn-stop,
   .card-actions .btn-remove {
     flex: 1;
   }

@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { usePersistentState } from './usePersistentState';
 import { STORAGE_KEYS, decodeComponents, encodeComponents } from '../utils/persistence';
 import { readGenerateStream, displayStreamingCode } from '../utils/generateStream';
@@ -13,6 +13,8 @@ interface UseComponentGeneratorReturn {
   isLoading: boolean;
   error: string | null;
   generate: (prompt: string, apiKey: string | undefined, provider: Provider) => Promise<void>;
+  /** 진행 중인 생성을 중단한다. 에러는 표시하지 않고 받은 코드는 버린다. */
+  stop: () => void;
   removeComponent: (id: string) => void;
   clearAll: () => void;
 }
@@ -26,14 +28,28 @@ export function useComponentGenerator(): UseComponentGeneratorReturn {
   const [pending, setPending] = useState<GeneratedComponent | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const stop = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
+
+  // 언마운트 시 진행 중인 요청을 끊는다.
+  useEffect(() => stop, [stop]);
 
   const generate = useCallback(async (prompt: string, apiKey: string | undefined, provider: Provider) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const { signal } = controller;
+
     setIsLoading(true);
     setError(null);
 
     try {
       const res = await fetch('/api/generate/stream', {
         method: 'POST',
+        signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt, ...(apiKey && { apiKey }), provider }),
       });
@@ -49,17 +65,25 @@ export function useComponentGenerator(): UseComponentGeneratorReturn {
       let raw = '';
 
       const code = await readGenerateStream(res.body, (text) => {
+        if (signal.aborted) return;
         raw += text;
         setPending({ id, prompt, code: displayStreamingCode(raw), createdAt });
       });
 
+      if (signal.aborted) return;
       setComponents((prev) => [{ id, prompt, code, createdAt }, ...prev]);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
-      setError(message);
+      // 사용자가 중단한 경우는 에러가 아니다.
+      if (!signal.aborted) {
+        setError(err instanceof Error ? err.message : 'Unknown error');
+      }
     } finally {
-      setPending(null);
-      setIsLoading(false);
+      // 새 생성이 이미 시작됐다면 그쪽 상태를 건드리지 않는다.
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setPending(null);
+        setIsLoading(false);
+      }
     }
   }, [setComponents]);
 
@@ -68,8 +92,10 @@ export function useComponentGenerator(): UseComponentGeneratorReturn {
   }, [setComponents]);
 
   const clearAll = useCallback(() => {
+    // 생성 중이면 함께 취소해야 완료 후 비운 목록에 결과가 되살아나지 않는다.
+    abortRef.current?.abort();
     setComponents([]);
   }, [setComponents]);
 
-  return { components, pending, isLoading, error, generate, removeComponent, clearAll };
+  return { components, pending, isLoading, error, generate, stop, removeComponent, clearAll };
 }

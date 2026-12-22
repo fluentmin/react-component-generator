@@ -26,7 +26,7 @@ React 19 SPA. 프롬프트 입력, provider/API 키 설정, 생성 결과의 미
 
 ## Local Golden Rules
 
-- 생성 중 코드는 훅의 `pending`(첫 토큰부터 존재, 완료·실패 시 null)으로 노출된다. `pending.id`는 완료 후 컴포넌트 id와 같고, `App.tsx`는 `[pending, ...components]`를 같은 key로 그려 카드가 재마운트되지 않게 한다. `ComponentCard`는 `streaming`이 켜지면 코드 탭으로, 꺼지면 미리보기 탭으로 전환한다. 이 id 공유를 깨면 탭 전환이 사라진다.
+- 생성 중 코드는 훅의 `pending`(첫 토큰부터 존재, 완료·실패 시 null)으로 노출된다. `pending.id`는 완료 후 컴포넌트 id와 같고, `App.tsx`는 `[pending, ...components]`를 같은 key로 그려 카드가 재마운트되지 않게 한다. `ComponentCard`는 `streaming`이 켜지면 코드 탭으로, 꺼지면 미리보기 탭으로 전환한다. 이 id 공유를 깨면 탭 전환이 사라진다. 생성은 훅의 `stop()`으로 중단할 수 있고(카드·로딩 카드의 "중지" 버튼, 언마운트, 새 생성 시작), `clearAll()`도 진행 중 생성을 함께 취소한다. 취소는 에러로 표시하지 않고 받은 코드는 버린다. 새 상태를 추가할 때 이 취소 경로에서 정리되는지 확인한다.
 - API 키는 provider별로 `rcg:apiKeys`에 평문 저장된다 (`App.tsx`). 기본은 sessionStorage(탭을 닫으면 삭제)이고, "API 키 기억하기"를 켠 경우에만 localStorage에 저장한다. 이 기본값을 localStorage로 되돌리지 않는다. 키를 로그, 서버 응답, 에러 메시지에 노출하지 않는다. 같은 출처의 스크립트가 읽을 수 있으므로 사용자 입력 HTML을 렌더하는 코드를 추가하지 않는다.
 - Web Storage 접근은 `utils/storage.ts`의 `readJson`/`writeJson`/`removeJson`만 쓴다. 차단·용량 초과 예외를 여기서 삼킨다.
 - 생성 코드 실행은 `LivePreview.tsx`의 react-live `noInline`에 의존한다. `noInline`을 끄면 서버가 주입하는 `render(...)` 호출 방식이 깨진다 (`server/generator.ts:12-14`).
