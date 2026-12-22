@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { usePersistentState } from './hooks/usePersistentState';
+import { STORAGE_KEYS, decodeApiKeys, decodeProvider } from './utils/persistence';
 import { PromptInput } from './components/PromptInput';
 import { Window } from './components/Window';
 import { ComponentCard } from './components/ComponentCard';
@@ -11,10 +13,24 @@ const PROVIDER_CONFIG = {
   google: { label: 'Google', placeholder: 'AIza...' },
 } as const;
 
+const providerCodec = { decode: decodeProvider };
+const apiKeysCodec = { decode: decodeApiKeys };
+const EMPTY_KEYS: Record<Provider, string> = { anthropic: '', google: '' };
+
 function App() {
-  const [apiKey, setApiKey] = useState('');
+  const [apiKeys, setApiKeys] = usePersistentState<Record<Provider, string>>(
+    STORAGE_KEYS.apiKeys,
+    EMPTY_KEYS,
+    apiKeysCodec,
+  );
   const [showKey, setShowKey] = useState(false);
-  const [provider, setProvider] = useState<Provider>('google');
+  const [provider, setProvider] = usePersistentState<Provider>(
+    STORAGE_KEYS.provider,
+    'google',
+    providerCodec,
+  );
+  const apiKey = apiKeys[provider];
+  const setApiKey = (value: string) => setApiKeys((prev) => ({ ...prev, [provider]: value }));
   const [envKeys, setEnvKeys] = useState<Record<Provider, boolean>>({
     anthropic: false,
     google: false,
@@ -41,7 +57,6 @@ function App() {
 
   const handleProviderChange = (newProvider: Provider) => {
     setProvider(newProvider);
-    setApiKey('');
   };
 
   const activeProvider = PROVIDER_CONFIG[provider].label;

@@ -402,6 +402,41 @@ textarea:focus-visible {
   outline-offset: 0;
 }
 
+.prompt-history {
+  margin-top: 20px;
+}
+
+.history-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.history-head .examples-label {
+  margin-bottom: 0;
+}
+
+.btn-clear-history {
+  min-height: 26px;
+  padding: 0 10px;
+  background: var(--face);
+  border: 0;
+  box-shadow: var(--bevel-out);
+  color: var(--danger);
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.btn-clear-history:active {
+  box-shadow: var(--bevel-in);
+}
+
+.prompt-history .examples-list {
+  max-height: 148px;
+}
+
 .prompt-examples {
   margin-top: 16px;
 }
