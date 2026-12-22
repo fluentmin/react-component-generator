@@ -263,6 +263,7 @@
 .btn-refresh,
 .btn-regenerate,
 .btn-remove,
+.btn-stop,
 .btn-copy,
 .btn-generate {
   min-height: 34px;
@@ -282,6 +283,7 @@
 .btn-refresh:active,
 .btn-regenerate:active:not(:disabled),
 .btn-remove:active,
+.btn-stop:active,
 .btn-copy:active,
 .btn-generate:active:not(:disabled) {
   box-shadow: var(--bevel-in);
@@ -300,6 +302,7 @@
 }
 
 .btn-remove,
+.btn-stop,
 .btn-clear {
   color: var(--danger);
 }
@@ -517,6 +520,10 @@ textarea:focus-visible {
   line-height: 1.5;
 }
 
+.loading-card .btn-stop {
+  margin-top: 12px;
+}
+
 .loading-card {
   max-width: 520px;
   margin-bottom: 24px;
@@ -704,8 +711,30 @@ textarea:focus-visible {
   white-space: pre-wrap;
 }
 
+.tab:disabled {
+  color: #8a897d;
+  cursor: not-allowed;
+}
+
+.stream-badge {
+  padding: 2px 8px;
+  background: var(--white);
+  box-shadow: var(--bevel-in);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.btn-refresh:disabled,
+.btn-remove:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .code-block {
   min-height: 300px;
+  max-height: 520px;
+  overflow-y: auto;
   margin: 0;
   padding: 16px 18px;
   overflow-x: auto;
@@ -816,6 +845,7 @@ textarea:focus-visible {
   }
 
   .card-actions .btn-regenerate,
+  .card-actions .btn-stop,
   .card-actions .btn-remove {
     flex: 1;
   }
