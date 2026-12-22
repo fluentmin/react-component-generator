@@ -23,6 +23,9 @@ Bun 런타임의 AI API 프록시. 브라우저가 `/api/*`로 호출하고(Vite
 
 ## Local Golden Rules
 
+- 화면은 `POST /api/generate/stream`(SSE)을 쓴다. 이벤트는 `delta`/`done`/`error` 세 가지이고, `done.code`만 `stripCodeFences`+`ensureRenderCall`로 정규화된다. `/api/generate`(비스트리밍)는 남아 있다. 응답 규약을 바꾸면 `src/utils/generateStream.ts`와 양쪽 테스트를 함께 바꾼다.
+- 모델 폴백(`openGoogleStream`)은 스트림을 열기 전 단계(HTTP 상태)에만 적용된다. 첫 토큰이 나간 뒤 실패는 `error` 이벤트로만 전달된다. 스트리밍은 Anthropic도 `max_tokens` 잘림을 에러로 처리한다(비스트리밍 `callAnthropic`은 아직 없음).
+- SSE 해석(`splitSseEvents`, `extract*Delta`, `iterateDeltas`)은 `server/stream.ts`에 두고 `stream.test.ts`로 검증한다.
 - `withModelFallback`은 모든 실패(인증 오류 포함)에 다음 모델로 넘어가고 마지막 에러만 던진다 (`server/fallback.ts:11-18`). 4xx 즉시 중단이 필요하면 호출부가 아닌 이 함수의 계약과 테스트(`server/fallback.test.ts`)를 함께 바꾼다.
 - `MAX_TOKENS` 에러 메시지는 사용자에게 그대로 표시된다 (`server/index.ts:124`, catch의 `{ error: message }` 경로 `index.ts:208`). 한국어 안내 문구를 유지한다.
 - `ensureRenderCall`은 `render(` 존재 여부만 정규식으로 본다 (`server/generator.ts:12`). 정규식을 바꾸면 `generator.test.ts`의 4개 케이스를 먼저 확인한다.
