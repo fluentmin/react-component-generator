@@ -25,11 +25,13 @@ Do:
 - 서버 에러 매핑은 메시지 문자열에 `503`/`429`가 포함되는지로 판정한다 (`server/index.ts:194,201`). 새 provider 호출부의 에러 메시지에는 HTTP 상태 코드를 포함시킨다 (`server/index.ts:85,112`).
 - Provider를 추가할 때는 `src/types/index.ts`의 `Provider`, `server/index.ts`의 `Provider`/`ENV_KEYS`, `src/App.tsx`의 `PROVIDER_CONFIG`를 모두 갱신한다. 타입이 두 곳에 따로 선언되어 있어 컴파일러가 불일치를 잡아주지 않는다.
 - Provider 호출부는 비대칭이다. Google은 모델 폴백(`withModelFallback`)과 `MAX_TOKENS` 잘림 검사가 있고(`server/index.ts:123,135`), Anthropic은 둘 다 없다(`server/index.ts:68-96`). 한쪽 수정 시 다른 쪽 필요 여부를 함께 판단한다.
+- 코드 생성·수정 작업을 마치면 사용자에게 완료를 보고하기 전에 `evaluator` 서브 에이전트(`.claude/agents/evaluator.md`)를 호출한다. 변경 파일 목록과 작업 의도를 함께 넘기고, 결함 판정을 받으면 수정 후 다시 평가받는다. 문서·설정만 바꾼 경우는 생략할 수 있다.
 
 Don't:
 - 시스템 프롬프트의 생성 규칙을 임의로 바꾸지 않는다. react-live `noInline` 제약(import 불가, `render(<X />)` 호출 필수, TypeScript 문법 불가)에 묶여 있다 (`server/index.ts:11-12,20`, `server/generator.ts:12-14`).
 - `ensureRenderCall`/`stripCodeFences`를 프롬프트 규칙이 있다는 이유로 제거하지 않는다. 모델이 규칙을 어길 때를 위한 이중 방어다 (`server/index.ts:12,16` 규칙 + `server/generator.ts` 후처리).
 - Google API 키는 URL 쿼리로 전달된다 (`server/index.ts:99`). 이 URL이나 에러 객체를 로그에 출력하지 않는다.
+- 민감 파일(`.env`, `.env.*`, `*credential*`, `*secret*`, `*.pem`, `*.key`, `~/.ssh`, `~/.aws` 등)을 읽거나 수정하지 않는다. 셸(`cat`, `type`, `grep`, `source`, `printenv`)로 우회하는 것도 금지다. `.claude/settings.json`의 `permissions.deny`가 이를 강제하며, 규칙을 완화하거나 삭제하지 않는다. 키 설정이 필요하면 사용자에게 `.env` 직접 편집을 안내한다.
 
 ## Standards
 
