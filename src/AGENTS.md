@@ -1,0 +1,30 @@
+# src/
+
+## Module Context
+
+React 19 SPA. 프롬프트 입력, provider/API 키 설정, 생성 결과의 미리보기와 코드 보기를 제공한다. 서버와는 `/api/config`, `/api/generate`만으로 통신한다.
+
+## Tech Stack & Constraints
+
+- 스타일은 일반 CSS (`App.css`, `index.css`). CSS 프레임워크 없음. 색, 베벨, 그림자는 `App.css` 상단 `:root` 토큰으로만 정의한다. 컴포넌트 CSS에 색상 hex를 새로 흩뿌리지 않는다.
+- 폰트는 `galmuri` 패키지의 woff2 3개만 `index.css`에서 `@font-face`로 선언한다. `galmuri.css` 전체를 import하지 않는다 (번들에 TTF 수십 MB 포함됨).
+- 창 모양 UI는 `components/Window.tsx`를 재사용한다. 제목줄 버튼은 장식(`aria-hidden`)이므로 동작을 붙이지 않는다.
+
+## Implementation Patterns
+
+- 서버 호출과 상태는 `hooks/useComponentGenerator.ts`에 모은다. 컴포넌트에서 직접 `/api/generate`를 fetch하지 않는다. (`App.tsx`의 `/api/config` 조회만 예외.)
+- fetch는 상대 경로(`/api/...`)만 쓴다. Vite proxy 의존 (`vite.config.ts:8-14`).
+- Provider 목록은 `App.tsx`의 `PROVIDER_CONFIG`가 단일 출처다.
+
+## Testing Strategy
+
+- 단일 파일: `bun run test src/components/PromptInput.test.tsx`
+- 테스트는 접근성 이름으로 요소를 찾는다 (`PromptInput.test.tsx:9,18,27`의 `'컴포넌트 생성'`, `'생성 중...'`). 이 버튼 문구를 바꾸면 테스트도 함께 바꾼다.
+- 테스트 경계: `PromptInput`만 테스트가 있다. `App.tsx`, `ComponentCard`, `LivePreview`, 훅은 테스트가 없으므로 수정 후 `bun run dev`로 화면에서 확인한다. vitest는 `css: false`라 스타일 변경은 테스트로 검증되지 않는다 (`vite.config.ts:19`).
+
+## Local Golden Rules
+
+- 생성 코드 실행은 `LivePreview.tsx`의 react-live `noInline`에 의존한다. `noInline`을 끄면 서버가 주입하는 `render(...)` 호출 방식이 깨진다 (`server/generator.ts:12-14`).
+- 로딩 중 버튼 라벨은 `생성 중...`이고 `PromptInput`과 테스트가 이 문구에 묶여 있다. `ComponentCard`의 재생성 버튼은 `disabled`로 로딩을 표시한다.
+- 새 상시 애니메이션을 추가하면 `App.css` 하단 `prefers-reduced-motion` 블록에 비활성화 규칙을 함께 추가한다.
+- 모바일 하단은 고정 작업 표시줄이 가린다. `.app`의 하단 padding(`84px`)을 줄이지 않는다.

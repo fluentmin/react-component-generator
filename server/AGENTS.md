@@ -1,0 +1,28 @@
+# server/
+
+## Module Context
+
+Bun 런타임의 AI API 프록시. 브라우저가 `/api/*`로 호출하고(Vite proxy), 서버가 Anthropic/Google에 요청해 코드를 정규화해 돌려준다.
+
+## Tech Stack & Constraints
+
+- 런타임은 Bun (`Bun.serve`, `process.env`). Node 전용 API에 의존하지 않는다.
+- 외부 HTTP는 SDK 없이 `fetch`만 사용한다 (`server/index.ts:69,101`). 의존성을 추가하지 않는다.
+- Google 모델 우선순위는 `GOOGLE_MODELS` 배열 순서 (`server/index.ts:5`).
+
+## Implementation Patterns
+
+- 순수 함수는 `generator.ts`/`fallback.ts`에 두고 같은 이름의 `.test.ts`를 옆에 둔다.
+- 새 엔드포인트는 `fetch` 핸들러에서 `CORS_HEADERS`를 모든 응답(에러 포함)에 붙인다 (`server/index.ts:155,172,190`).
+- 입력 검증 순서는 API 키 확인 후 prompt 확인 (`server/index.ts:167-181`).
+
+## Testing Strategy
+
+- 단일 파일: `bun run test server/fallback.test.ts`
+- 테스트 대상은 순수 모듈뿐이다. `index.ts`의 HTTP 핸들러와 provider 호출은 테스트가 없으므로(경계: `server/index.ts` 대 `generator.ts`/`fallback.ts`) 수정 후 `bun run dev`로 `/api/config`와 `/api/generate`를 직접 호출해 확인한다.
+
+## Local Golden Rules
+
+- `withModelFallback`은 모든 실패(인증 오류 포함)에 다음 모델로 넘어가고 마지막 에러만 던진다 (`server/fallback.ts:11-18`). 4xx 즉시 중단이 필요하면 호출부가 아닌 이 함수의 계약과 테스트(`server/fallback.test.ts`)를 함께 바꾼다.
+- `MAX_TOKENS` 에러 메시지는 사용자에게 그대로 표시된다 (`server/index.ts:124`, catch의 `{ error: message }` 경로 `index.ts:208`). 한국어 안내 문구를 유지한다.
+- `ensureRenderCall`은 `render(` 존재 여부만 정규식으로 본다 (`server/generator.ts:12`). 정규식을 바꾸면 `generator.test.ts`의 4개 케이스를 먼저 확인한다.
