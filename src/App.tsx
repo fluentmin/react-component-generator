@@ -45,8 +45,10 @@ function App() {
     anthropic: false,
     google: false,
   });
-  const { components, isLoading, error, generate, removeComponent, clearAll } =
+  const { components, pending, isLoading, error, generate, removeComponent, clearAll } =
     useComponentGenerator();
+  // 생성 중인 카드는 완료 후 같은 id의 컴포넌트가 되므로, 같은 목록·같은 key로 그려 카드가 유지되게 한다.
+  const visibleComponents = pending ? [pending, ...components] : components;
 
   useEffect(() => {
     fetch('/api/config')
@@ -155,7 +157,7 @@ function App() {
       )}
 
       <section className="results-section">
-        {components.length > 0 && (
+        {visibleComponents.length > 0 && (
           <div className="results-header">
             <h2>생성된 컴포넌트</h2>
             <button className="btn-clear" onClick={clearAll}>
@@ -164,7 +166,7 @@ function App() {
           </div>
         )}
 
-        {isLoading && (
+        {isLoading && !pending && (
           <div className="loading-card" role="status">
             <p>컴포넌트를 생성하고 있습니다...</p>
             <div className="progress" aria-hidden="true">
@@ -173,7 +175,7 @@ function App() {
           </div>
         )}
 
-        {components.length === 0 && !isLoading && (
+        {visibleComponents.length === 0 && !isLoading && (
           <Window title="새 컴포넌트" label="빈 작업 영역" className="empty-state" active={false}>
             <div className="empty-body">
               <div className="empty-preview" aria-hidden="true">
@@ -190,10 +192,11 @@ function App() {
         )}
 
         <div className="results-grid">
-          {components.map((component) => (
+          {visibleComponents.map((component) => (
             <ComponentCard
               key={component.id}
               component={component}
+              streaming={component.id === pending?.id}
               onRemove={removeComponent}
               onRegenerate={handleGenerate}
               isLoading={isLoading}

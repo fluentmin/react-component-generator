@@ -2,7 +2,7 @@
 
 ## Module Context
 
-React 19 SPA. 프롬프트 입력, provider/API 키 설정, 생성 결과의 미리보기와 코드 보기를 제공한다. 서버와는 `/api/config`, `/api/generate`만으로 통신한다.
+React 19 SPA. 프롬프트 입력, provider/API 키 설정, 생성 결과의 미리보기와 코드 보기를 제공한다. 서버와는 `/api/config`, `/api/generate/stream`(SSE)으로 통신한다.
 
 ## Tech Stack & Constraints
 
@@ -26,6 +26,7 @@ React 19 SPA. 프롬프트 입력, provider/API 키 설정, 생성 결과의 미
 
 ## Local Golden Rules
 
+- 생성 중 코드는 훅의 `pending`(첫 토큰부터 존재, 완료·실패 시 null)으로 노출된다. `pending.id`는 완료 후 컴포넌트 id와 같고, `App.tsx`는 `[pending, ...components]`를 같은 key로 그려 카드가 재마운트되지 않게 한다. `ComponentCard`는 `streaming`이 켜지면 코드 탭으로, 꺼지면 미리보기 탭으로 전환한다. 이 id 공유를 깨면 탭 전환이 사라진다.
 - API 키는 provider별로 `rcg:apiKeys`에 평문 저장된다 (`App.tsx`). 기본은 sessionStorage(탭을 닫으면 삭제)이고, "API 키 기억하기"를 켠 경우에만 localStorage에 저장한다. 이 기본값을 localStorage로 되돌리지 않는다. 키를 로그, 서버 응답, 에러 메시지에 노출하지 않는다. 같은 출처의 스크립트가 읽을 수 있으므로 사용자 입력 HTML을 렌더하는 코드를 추가하지 않는다.
 - Web Storage 접근은 `utils/storage.ts`의 `readJson`/`writeJson`/`removeJson`만 쓴다. 차단·용량 초과 예외를 여기서 삼킨다.
 - 생성 코드 실행은 `LivePreview.tsx`의 react-live `noInline`에 의존한다. `noInline`을 끄면 서버가 주입하는 `render(...)` 호출 방식이 깨진다 (`server/generator.ts:12-14`).

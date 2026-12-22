@@ -704,8 +704,30 @@ textarea:focus-visible {
   white-space: pre-wrap;
 }
 
+.tab:disabled {
+  color: #8a897d;
+  cursor: not-allowed;
+}
+
+.stream-badge {
+  padding: 2px 8px;
+  background: var(--white);
+  box-shadow: var(--bevel-in);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.btn-refresh:disabled,
+.btn-remove:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .code-block {
   min-height: 300px;
+  max-height: 520px;
+  overflow-y: auto;
   margin: 0;
   padding: 16px 18px;
   overflow-x: auto;
