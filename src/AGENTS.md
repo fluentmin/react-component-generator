@@ -16,6 +16,8 @@ React 19 SPA. 프롬프트 입력, provider/API 키 설정, 생성 결과의 미
 - fetch는 상대 경로(`/api/...`)만 쓴다. Vite proxy 의존 (`vite.config.ts:8-14`).
 - Provider 목록은 `App.tsx`의 `PROVIDER_CONFIG`가 단일 출처다.
 
+- 새로고침 후에도 유지할 상태는 `hooks/usePersistentState.ts`로 선언하고, 키는 `utils/persistence.ts`의 `STORAGE_KEYS`(`rcg:` 접두어)에만 추가한다. 저장값은 `decode*` 함수로 검증한 뒤 쓴다. localStorage 값은 손상될 수 있고, `Date`는 JSON이 문자열로 바꾸기 때문이다 (`persistence.ts` 의 `encodeComponents`/`decodeComponents`). `codec`은 모듈 상수로 넘긴다.
+
 ## Testing Strategy
 
 - 단일 파일: `bun run test src/components/PromptInput.test.tsx`
@@ -24,6 +26,8 @@ React 19 SPA. 프롬프트 입력, provider/API 키 설정, 생성 결과의 미
 
 ## Local Golden Rules
 
+- API 키는 provider별로 `rcg:apiKeys`에 평문 저장된다 (`App.tsx`). 기본은 sessionStorage(탭을 닫으면 삭제)이고, "API 키 기억하기"를 켠 경우에만 localStorage에 저장한다. 이 기본값을 localStorage로 되돌리지 않는다. 키를 로그, 서버 응답, 에러 메시지에 노출하지 않는다. 같은 출처의 스크립트가 읽을 수 있으므로 사용자 입력 HTML을 렌더하는 코드를 추가하지 않는다.
+- Web Storage 접근은 `utils/storage.ts`의 `readJson`/`writeJson`/`removeJson`만 쓴다. 차단·용량 초과 예외를 여기서 삼킨다.
 - 생성 코드 실행은 `LivePreview.tsx`의 react-live `noInline`에 의존한다. `noInline`을 끄면 서버가 주입하는 `render(...)` 호출 방식이 깨진다 (`server/generator.ts:12-14`).
 - 로딩 중 버튼 라벨은 `생성 중...`이고 `PromptInput`과 테스트가 이 문구에 묶여 있다. `ComponentCard`의 재생성 버튼은 `disabled`로 로딩을 표시한다.
 - 새 상시 애니메이션을 추가하면 `App.css` 하단 `prefers-reduced-motion` 블록에 비활성화 규칙을 함께 추가한다.

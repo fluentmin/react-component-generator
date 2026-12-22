@@ -75,4 +75,56 @@ describe('PromptInput', () => {
       expect(onGenerate).not.toHaveBeenCalled();
     });
   });
+
+  describe('프롬프트 히스토리', () => {
+    const submit = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
+      await user.clear(screen.getByRole('textbox'));
+      await user.type(screen.getByRole('textbox'), text);
+      await user.click(screen.getByRole('button', { name: '컴포넌트 생성' }));
+    };
+
+    it('히스토리가 비어 있으면 최근 프롬프트 영역을 보여주지 않는다', () => {
+      render(<PromptInput onGenerate={vi.fn()} isLoading={false} />);
+      expect(screen.queryByText('최근 프롬프트')).not.toBeInTheDocument();
+    });
+
+    it('제출한 프롬프트가 최근 프롬프트에 최신순으로 쌓인다', async () => {
+      const user = userEvent.setup();
+      render(<PromptInput onGenerate={vi.fn()} isLoading={false} />);
+      await submit(user, '첫째');
+      await submit(user, '둘째');
+
+      const items = screen.getAllByTestId('history-item');
+      expect(items.map((el) => el.textContent)).toEqual(['둘째', '첫째']);
+    });
+
+    it('히스토리 항목을 누르면 입력창에 채워진다', async () => {
+      const user = userEvent.setup();
+      render(<PromptInput onGenerate={vi.fn()} isLoading={false} />);
+      await submit(user, '다시 쓸 프롬프트');
+      await user.clear(screen.getByRole('textbox'));
+
+      await user.click(screen.getByTestId('history-item'));
+      expect(screen.getByRole('textbox')).toHaveValue('다시 쓸 프롬프트');
+    });
+
+    it('다시 마운트해도 히스토리가 유지된다', async () => {
+      const user = userEvent.setup();
+      const first = render(<PromptInput onGenerate={vi.fn()} isLoading={false} />);
+      await submit(user, '유지될 프롬프트');
+      first.unmount();
+
+      render(<PromptInput onGenerate={vi.fn()} isLoading={false} />);
+      expect(screen.getByTestId('history-item')).toHaveTextContent('유지될 프롬프트');
+    });
+
+    it('기록 지우기를 누르면 히스토리가 비워진다', async () => {
+      const user = userEvent.setup();
+      render(<PromptInput onGenerate={vi.fn()} isLoading={false} />);
+      await submit(user, '지울 프롬프트');
+
+      await user.click(screen.getByRole('button', { name: '기록 지우기' }));
+      expect(screen.queryByTestId('history-item')).not.toBeInTheDocument();
+    });
+  });
 });

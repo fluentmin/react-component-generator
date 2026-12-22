@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { usePersistentState } from '../hooks/usePersistentState';
+import { STORAGE_KEYS, addToHistory, decodeHistory } from '../utils/persistence';
 import { MAX_PROMPT_LENGTH, validatePrompt } from '../utils/validatePrompt';
 
 interface PromptInputProps {
@@ -15,14 +17,19 @@ const EXAMPLES = [
   '테이블 행 상세보기 패널. 선택한 고객의 기본 정보와 최근 활동 표시',
 ];
 
+const historyCodec = { decode: decodeHistory };
+
 export function PromptInput({ onGenerate, isLoading }: PromptInputProps) {
   const [prompt, setPrompt] = useState('');
+  const [history, setHistory] = usePersistentState<string[]>(STORAGE_KEYS.history, [], historyCodec);
   const validation = validatePrompt(prompt);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (prompt.trim() && validation.valid && !isLoading) {
-      onGenerate(prompt.trim());
+      const trimmed = prompt.trim();
+      setHistory((prev) => addToHistory(prev, trimmed));
+      onGenerate(trimmed);
     }
   };
 
@@ -75,6 +82,29 @@ export function PromptInput({ onGenerate, isLoading }: PromptInputProps) {
           {validation.length}/{MAX_PROMPT_LENGTH}
         </span>
       </div>
+      {history.length > 0 && (
+        <div className="prompt-history">
+          <div className="history-head">
+            <span className="examples-label">최근 프롬프트</span>
+            <button type="button" className="btn-clear-history" onClick={() => setHistory([])}>
+              기록 지우기
+            </button>
+          </div>
+          <div className="examples-list">
+            {history.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className="example-chip"
+                data-testid="history-item"
+                onClick={() => setPrompt(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="prompt-examples">
         <span className="examples-label">예시 프롬프트</span>
         <div className="examples-list">

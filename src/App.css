@@ -340,6 +340,27 @@ textarea:focus-visible {
   outline-offset: -3px;
 }
 
+.api-key-input .remember-key {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.api-key-input .remember-key input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--navy);
+}
+
+.remember-hint {
+  margin-top: 4px;
+  color: #4b4a3f;
+  font-size: 0.86rem;
+}
+
 .key-status {
   margin-top: 10px;
   color: #4b4a3f;
@@ -400,6 +421,41 @@ textarea:focus-visible {
 .prompt-textarea[aria-invalid="true"] {
   outline: 2px solid var(--danger);
   outline-offset: 0;
+}
+
+.prompt-history {
+  margin-top: 20px;
+}
+
+.history-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.history-head .examples-label {
+  margin-bottom: 0;
+}
+
+.btn-clear-history {
+  min-height: 26px;
+  padding: 0 10px;
+  background: var(--face);
+  border: 0;
+  box-shadow: var(--bevel-out);
+  color: var(--danger);
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.btn-clear-history:active {
+  box-shadow: var(--bevel-in);
+}
+
+.prompt-history .examples-list {
+  max-height: 148px;
 }
 
 .prompt-examples {

@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { usePersistentState } from './hooks/usePersistentState';
+import { STORAGE_KEYS, decodeApiKeys, decodeProvider } from './utils/persistence';
 import { PromptInput } from './components/PromptInput';
 import { Window } from './components/Window';
 import { ComponentCard } from './components/ComponentCard';
@@ -11,10 +13,34 @@ const PROVIDER_CONFIG = {
   google: { label: 'Google', placeholder: 'AIza...' },
 } as const;
 
+const providerCodec = { decode: decodeProvider };
+const apiKeysCodec = { decode: decodeApiKeys };
+const rememberCodec = {
+  decode: (raw: unknown) => (typeof raw === 'boolean' ? raw : undefined),
+};
+const EMPTY_KEYS: Record<Provider, string> = { anthropic: '', google: '' };
+
 function App() {
-  const [apiKey, setApiKey] = useState('');
+  // 기본은 탭 세션 동안만(sessionStorage) 키를 유지하고, 사용자가 동의하면 localStorage에 저장한다.
+  const [rememberKey, setRememberKey] = usePersistentState<boolean>(
+    STORAGE_KEYS.rememberKey,
+    false,
+    rememberCodec,
+  );
+  const [apiKeys, setApiKeys] = usePersistentState<Record<Provider, string>>(
+    STORAGE_KEYS.apiKeys,
+    EMPTY_KEYS,
+    apiKeysCodec,
+    rememberKey ? 'local' : 'session',
+  );
   const [showKey, setShowKey] = useState(false);
-  const [provider, setProvider] = useState<Provider>('google');
+  const [provider, setProvider] = usePersistentState<Provider>(
+    STORAGE_KEYS.provider,
+    'google',
+    providerCodec,
+  );
+  const apiKey = apiKeys[provider];
+  const setApiKey = (value: string) => setApiKeys((prev) => ({ ...prev, [provider]: value }));
   const [envKeys, setEnvKeys] = useState<Record<Provider, boolean>>({
     anthropic: false,
     google: false,
@@ -41,7 +67,6 @@ function App() {
 
   const handleProviderChange = (newProvider: Provider) => {
     setProvider(newProvider);
-    setApiKey('');
   };
 
   const activeProvider = PROVIDER_CONFIG[provider].label;
@@ -101,6 +126,20 @@ function App() {
                 {showKey ? '숨기기' : '보기'}
               </button>
             </div>
+            <label className="remember-key" htmlFor="remember-key">
+              <input
+                id="remember-key"
+                type="checkbox"
+                checked={rememberKey}
+                onChange={(e) => setRememberKey(e.target.checked)}
+              />
+              API 키 기억하기
+            </label>
+            <p className="remember-hint">
+              {rememberKey
+                ? '이 브라우저에 키를 저장합니다. 공용 PC에서는 끄세요.'
+                : '끄면 이 탭을 닫을 때 키가 지워집니다.'}
+            </p>
             <p className={`key-status ${hasEnvKey ? 'key-status--ready' : ''}`}>
               {hasEnvKey ? '.env 키가 연결되어 있습니다. 직접 입력하면 그 키를 우선 사용합니다.' : '직접 입력하거나 서버 환경변수를 설정하세요.'}
             </p>
