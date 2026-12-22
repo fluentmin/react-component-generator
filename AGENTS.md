@@ -21,9 +21,9 @@ Immutable:
 - API 포트 `3002`는 `server/index.ts:139`와 `vite.config.ts:11`(proxy target)에 중복 정의되어 있다. 바꾸면 두 곳을 함께 바꾼다.
 
 Do:
-- 테스트가 필요한 서버 로직은 부수효과 없는 모듈(`server/generator.ts`, `server/fallback.ts`)에 두고 테스트를 함께 추가한다. `server/index.ts`는 import 시 `Bun.serve`가 실행되어 단위 테스트가 불가능하다 (`server/index.ts:138`, `server/generator.ts:1-2`).
-- 서버 에러 매핑은 메시지 문자열에 `503`/`429`가 포함되는지로 판정한다 (`server/index.ts:194,201`). 새 provider 호출부의 에러 메시지에는 HTTP 상태 코드를 포함시킨다 (`server/index.ts:85,112`).
-- Provider를 추가할 때는 `src/types/index.ts`의 `Provider`, `server/index.ts`의 `Provider`/`ENV_KEYS`, `src/App.tsx`의 `PROVIDER_CONFIG`를 모두 갱신한다. 타입이 두 곳에 따로 선언되어 있어 컴파일러가 불일치를 잡아주지 않는다.
+- 테스트가 필요한 서버 로직은 부수효과 없는 모듈(`server/generator.ts`, `server/fallback.ts`, `server/stream.ts`, `server/request.ts`)에 두고 테스트를 함께 추가한다. `server/index.ts`는 import 시 `Bun.serve`가 실행되어 단위 테스트가 불가능하다 (`server/index.ts:138`, `server/generator.ts:1-2`).
+- 서버 에러 매핑은 메시지 문자열에 `503`/`429`가 포함되는지로 판정한다 (`server/request.ts`의 `toErrorPayload`). 새 provider 호출부의 에러 메시지에는 HTTP 상태 코드를 포함시킨다 (`server/index.ts:85,112`).
+- Provider를 추가할 때는 `src/types/index.ts`의 `Provider`, `server/request.ts`의 `PROVIDERS`, `server/index.ts`의 `ENV_KEYS`, `src/App.tsx`의 `PROVIDER_CONFIG`를 모두 갱신한다. 타입이 두 곳에 따로 선언되어 있어 컴파일러가 불일치를 잡아주지 않는다.
 - Provider 호출부는 비대칭이다. Google은 모델 폴백(`withModelFallback`)과 `MAX_TOKENS` 잘림 검사가 있고(`server/index.ts:123,135`), Anthropic은 둘 다 없다(`server/index.ts:68-96`). 한쪽 수정 시 다른 쪽 필요 여부를 함께 판단한다.
 - 코드 생성·수정 작업을 마치면 사용자에게 완료를 보고하기 전에 `evaluator` 서브 에이전트(`.claude/agents/evaluator.md`)를 호출한다. 변경 파일 목록과 작업 의도를 함께 넘기고, 결함 판정을 받으면 수정 후 다시 평가받는다. 문서·설정만 바꾼 경우는 생략할 수 있다.
 

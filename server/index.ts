@@ -1,5 +1,6 @@
 import { stripCodeFences, ensureRenderCall } from './generator';
 import { withModelFallback } from './fallback';
+import { validateGenerateRequest, toErrorPayload, type Provider } from './request';
 import { iterateDeltas, extractAnthropicDelta, extractGoogleDelta, type Delta } from './stream';
 
 const TRUNCATED_MESSAGE = '생성된 코드가 너무 길어 잘렸습니다. 더 간단한 컴포넌트를 요청해주세요.';
@@ -57,16 +58,10 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
-type Provider = 'anthropic' | 'google';
-
 const ENV_KEYS: Record<Provider, string | undefined> = {
   anthropic: process.env.ANTHROPIC_API_KEY,
   google: process.env.GOOGLE_API_KEY,
 };
-
-function resolveApiKey(provider: Provider, clientKey?: string): string | null {
-  return clientKey || ENV_KEYS[provider] || null;
-}
 
 async function callAnthropic(prompt: string, apiKey: string): Promise<string> {
   const response = await fetch('https://api.anthropic.com/v1/messages', {
@@ -197,18 +192,6 @@ function openGoogleStream(prompt: string, apiKey: string, signal: AbortSignal): 
   return withModelFallback(GOOGLE_MODELS, (model) => openGoogleModelStream(prompt, apiKey, model, signal));
 }
 
-function toErrorPayload(err: unknown): { error: string; status: number } {
-  const message = err instanceof Error ? err.message : 'Unknown error';
-
-  if (message.includes('503')) {
-    return { error: 'API 서버가 일시적으로 과부하 상태입니다. 잠시 후 다시 시도해주세요.', status: 503 };
-  }
-  if (message.includes('429')) {
-    return { error: '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.', status: 429 };
-  }
-  return { error: message, status: 500 };
-}
-
 const SSE_HEADERS = {
   ...CORS_HEADERS,
   'Content-Type': 'text/event-stream; charset=utf-8',
@@ -278,32 +261,16 @@ const server = Bun.serve({
     if (req.method === 'POST' && url.pathname === '/api/generate/stream') {
       const abort = new AbortController();
       try {
-        const { prompt, apiKey, provider = 'anthropic' } = (await req.json()) as {
-          prompt: string;
-          apiKey?: string;
-          provider?: Provider;
-        };
-
-        const resolvedKey = resolveApiKey(provider, apiKey);
-
-        if (!resolvedKey) {
-          return Response.json(
-            { error: `API key is required. Set ${provider === 'anthropic' ? 'ANTHROPIC_API_KEY' : 'GOOGLE_API_KEY'} in .env or enter it manually.` },
-            { status: 400, headers: CORS_HEADERS }
-          );
+        const request = validateGenerateRequest(await req.json().catch(() => null), ENV_KEYS);
+        if (!request.ok) {
+          return Response.json({ error: request.error }, { status: request.status, headers: CORS_HEADERS });
         }
 
-        if (!prompt) {
-          return Response.json(
-            { error: 'Prompt is required' },
-            { status: 400, headers: CORS_HEADERS }
-          );
-        }
-
+        const { prompt, apiKey, provider } = request;
         const upstream =
           provider === 'google'
-            ? await openGoogleStream(prompt, resolvedKey, abort.signal)
-            : await openAnthropicStream(prompt, resolvedKey, abort.signal);
+            ? await openGoogleStream(prompt, apiKey, abort.signal)
+            : await openAnthropicStream(prompt, apiKey, abort.signal);
 
         return streamGenerate(upstream, abort);
       } catch (err) {
@@ -314,32 +281,16 @@ const server = Bun.serve({
 
     if (req.method === 'POST' && url.pathname === '/api/generate') {
       try {
-        const { prompt, apiKey, provider = 'anthropic' } = (await req.json()) as {
-          prompt: string;
-          apiKey?: string;
-          provider?: Provider;
-        };
-
-        const resolvedKey = resolveApiKey(provider, apiKey);
-
-        if (!resolvedKey) {
-          return Response.json(
-            { error: `API key is required. Set ${provider === 'anthropic' ? 'ANTHROPIC_API_KEY' : 'GOOGLE_API_KEY'} in .env or enter it manually.` },
-            { status: 400, headers: CORS_HEADERS }
-          );
+        const request = validateGenerateRequest(await req.json().catch(() => null), ENV_KEYS);
+        if (!request.ok) {
+          return Response.json({ error: request.error }, { status: request.status, headers: CORS_HEADERS });
         }
 
-        if (!prompt) {
-          return Response.json(
-            { error: 'Prompt is required' },
-            { status: 400, headers: CORS_HEADERS }
-          );
-        }
-
+        const { prompt, apiKey, provider } = request;
         const text =
           provider === 'google'
-            ? await callGoogle(prompt, resolvedKey)
-            : await callAnthropic(prompt, resolvedKey);
+            ? await callGoogle(prompt, apiKey)
+            : await callAnthropic(prompt, apiKey);
 
         const code = ensureRenderCall(stripCodeFences(text));
 
