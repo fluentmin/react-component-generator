@@ -340,6 +340,27 @@ textarea:focus-visible {
   outline-offset: -3px;
 }
 
+.api-key-input .remember-key {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.api-key-input .remember-key input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--navy);
+}
+
+.remember-hint {
+  margin-top: 4px;
+  color: #4b4a3f;
+  font-size: 0.86rem;
+}
+
 .key-status {
   margin-top: 10px;
   color: #4b4a3f;

@@ -10,4 +10,5 @@ afterEach(() => {
 // localStorage 기반 상태가 테스트 간에 새지 않도록 매번 비운다.
 afterEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
 });

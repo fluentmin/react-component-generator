@@ -5,6 +5,7 @@ export const STORAGE_KEYS = {
   provider: 'rcg:provider',
   history: 'rcg:promptHistory',
   components: 'rcg:components',
+  rememberKey: 'rcg:rememberKey',
 } as const;
 
 export const MAX_HISTORY = 20;

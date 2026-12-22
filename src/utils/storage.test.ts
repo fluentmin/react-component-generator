@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { readJson, writeJson } from './storage';
+import { readJson, removeJson, writeJson } from './storage';
 
 afterEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   vi.restoreAllMocks();
 });
 
@@ -35,5 +36,42 @@ describe('writeJson', () => {
       throw new Error('quota');
     });
     expect(() => writeJson('k', 1)).not.toThrow();
+  });
+});
+
+describe('저장소 영역', () => {
+  it('session 영역에 쓰면 sessionStorage에만 저장된다', () => {
+    writeJson('k', 'v', 'session');
+    expect(sessionStorage.getItem('k')).toBe('"v"');
+    expect(localStorage.getItem('k')).toBeNull();
+  });
+
+  it('session 영역에서 읽으면 localStorage 값은 보지 않는다', () => {
+    localStorage.setItem('k', JSON.stringify('local-only'));
+    expect(readJson('k', 'session')).toBeUndefined();
+
+    sessionStorage.setItem('k', JSON.stringify('session-only'));
+    expect(readJson('k', 'session')).toBe('session-only');
+  });
+
+  it('영역을 생략하면 localStorage를 쓴다', () => {
+    writeJson('k', 'v');
+    expect(localStorage.getItem('k')).toBe('"v"');
+  });
+
+  it('removeJson은 지정한 영역의 값만 지운다', () => {
+    localStorage.setItem('k', '1');
+    sessionStorage.setItem('k', '2');
+    removeJson('k', 'local');
+
+    expect(localStorage.getItem('k')).toBeNull();
+    expect(sessionStorage.getItem('k')).toBe('2');
+  });
+
+  it('removeJson이 실패해도 던지지 않는다', () => {
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    expect(() => removeJson('k', 'local')).not.toThrow();
   });
 });
