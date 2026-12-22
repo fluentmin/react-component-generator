@@ -371,8 +371,39 @@ textarea:focus-visible {
   color: #77756a;
 }
 
+.prompt-meta {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: flex-end;
+  min-height: 22px;
+  margin-top: 8px;
+}
+
+.prompt-error {
+  margin-right: auto;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.prompt-count {
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  color: #4b4a3f;
+}
+
+.prompt-count--over {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.prompt-textarea[aria-invalid="true"] {
+  outline: 2px solid var(--danger);
+  outline-offset: 0;
+}
+
 .prompt-examples {
-  margin-top: 20px;
+  margin-top: 16px;
 }
 
 .examples-list {
